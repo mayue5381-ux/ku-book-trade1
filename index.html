@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KU 전공서적 중고거래 마켓</title>
+  <!-- Google Fonts: Inter for UI, Playfair Display/Outfit for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome for Premium Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Toast Notification Overlay -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Authenticated Loading Screen -->
+  <div id="loading-screen" class="loading-screen hidden">
+    <div class="spinner"></div>
+    <p>데이터를 불러오는 중입니다...</p>
+  </div>
+
+  <!-- 1. AUTHENTICATION CONTAINER (Logged Out View) -->
+  <div id="auth-container" class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="ku-logo">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <h1>고려대학교</h1>
+        <p>전공서적 중고거래 마켓</p>
+      </div>
+
+      <!-- Login Tab Panel -->
+      <div id="login-panel" class="auth-panel">
+        <h2 class="auth-title">로그인</h2>
+        <form id="login-form" class="auth-form">
+          <div class="form-group">
+            <label for="login-student-id"><i class="fa-regular fa-user"></i> 학번</label>
+            <input type="text" id="login-student-id" placeholder="10자리 학번 입력 (예: 2022123456)" required pattern="\d{10}">
+          </div>
+          <div class="form-group">
+            <label for="login-password"><i class="fa-solid fa-lock"></i> 비밀번호</label>
+            <input type="password" id="login-password" placeholder="비밀번호 입력" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">로그인</button>
+        </form>
+        <div class="auth-footer">
+          아직 회원이 아니신가요? <a href="#" onclick="showSignupPanel(event)">회원가입</a>
+        </div>
+      </div>
+
+      <!-- Signup Tab Panel -->
+      <div id="signup-panel" class="auth-panel hidden">
+        <h2 class="auth-title">회원가입</h2>
+        <form id="signup-form" class="auth-form">
+          <div class="form-group">
+            <label for="signup-student-id"><i class="fa-regular fa-user"></i> 학번</label>
+            <input type="text" id="signup-student-id" placeholder="10자리 학번 입력 (예: 2022123456)" required pattern="\d{10}">
+          </div>
+          <div class="form-group">
+            <label for="signup-password"><i class="fa-solid fa-lock"></i> 비밀번호</label>
+            <input type="password" id="signup-password" placeholder="비밀번호 입력" required minlength="4">
+          </div>
+          <div class="form-group">
+            <label for="signup-department"><i class="fa-solid fa-building-columns"></i> 학과</label>
+            <select id="signup-department" required>
+              <option value="" disabled selected>학과 선택</option>
+              <option value="경영학과">경영학과</option>
+              <option value="컴퓨터학과">컴퓨터학과</option>
+              <option value="신소재공학부">신소재공학부</option>
+              <option value="기계공학부">기계공학부</option>
+              <option value="전기전자공학부">전기전자공학부</option>
+              <option value="화학과">화학과</option>
+              <option value="생명과학부">생명과학부</option>
+              <option value="국어국문학과">국어국문학과</option>
+              <option value="철학과">철학과</option>
+              <option value="사회학과">사회학과</option>
+              <option value="미디어학부">미디어학부</option>
+              <option value="자유전공학부">자유전공학부</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-accent btn-block">회원가입 완료</button>
+        </form>
+        <div class="auth-footer">
+          이미 계정이 있으신가요? <a href="#" onclick="showLoginPanel(event)">로그인</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MAIN APP CONTAINER (Logged In View) -->
+  <div id="app-container" class="app-container hidden">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <i class="fa-solid fa-book-open-reader"></i>
+          <span>KU BOOK</span>
+        </div>
+        <p class="univ-sub">Korea University</p>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a href="#" class="menu-item active" data-view="home-view">
+          <i class="fa-solid fa-house"></i> <span>도서 거래 피드</span>
+        </a>
+        <a href="#" class="menu-item" data-view="sell-view">
+          <i class="fa-solid fa-circle-plus"></i> <span>도서 등록</span>
+        </a>
+        <a href="#" class="menu-item" data-view="chats-view">
+          <i class="fa-solid fa-comments"></i> <span>채팅 문의</span>
+          <span id="chat-badge" class="badge badge-accent hidden">0</span>
+        </a>
+        <a href="#" class="menu-item" data-view="mypage-view">
+          <i class="fa-solid fa-user-gear"></i> <span>마이페이지</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-summary">
+          <div class="avatar"><i class="fa-solid fa-circle-user"></i></div>
+          <div class="user-info">
+            <span id="user-display-id" class="user-id">2022123456</span>
+            <span id="user-display-dept" class="user-dept">컴퓨터학과</span>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+      <!-- 2.1 HOME VIEW (Book Feed & Filters) -->
+      <section id="home-view" class="view-panel active">
+        <header class="view-header">
+          <div>
+            <h1>도서 거래 피드</h1>
+            <p>고려대 학우들과 필요한 전공 서적을 직거래해보세요.</p>
+          </div>
+        </header>
+
+        <!-- Filters Section -->
+        <div class="filter-card">
+          <div class="search-row">
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="filter-search" placeholder="교재 제목으로 검색...">
+            </div>
+            <div class="filter-select">
+              <select id="filter-dept">
+                <option value="all">모든 학과</option>
+                <option value="경영학과">경영학과</option>
+                <option value="컴퓨터학과">컴퓨터학과</option>
+                <option value="신소재공학부">신소재공학부</option>
+                <option value="기계공학부">기계공학부</option>
+                <option value="전기전자공학부">전기전자공학부</option>
+                <option value="화학과">화학과</option>
+                <option value="생명과학부">생명과학부</option>
+                <option value="국어국문학과">국어국문학과</option>
+                <option value="철학과">철학과</option>
+                <option value="사회학과">사회학과</option>
+                <option value="미디어학부">미디어학부</option>
+                <option value="자유전공학부">자유전공학부</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="advanced-filter-row">
+            <div class="price-range">
+              <span>가격 범위:</span>
+              <input type="number" id="filter-price-min" placeholder="최소 가격(원)" min="0">
+              <span>~</span>
+              <input type="number" id="filter-price-max" placeholder="최대 가격(원)" min="0">
+            </div>
+            <div class="sort-selector">
+              <button id="sort-latest" class="btn-sort active"><i class="fa-regular fa-clock"></i> 최신순</button>
+              <button id="sort-price-asc" class="btn-sort"><i class="fa-solid fa-arrow-down-1-9"></i> 낮은가격순</button>
+              <button id="sort-price-desc" class="btn-sort"><i class="fa-solid fa-arrow-up-9-1"></i> 높은가격순</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Book Feed Grid -->
+        <div id="books-grid" class="books-grid">
+          <!-- Dynamically populated card items -->
+          <div class="empty-state">
+            <i class="fa-solid fa-book-open"></i>
+            <p>등록된 도서가 없습니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2.2 SELL VIEW (Create Listing) -->
+      <section id="sell-view" class="view-panel">
+        <header class="view-header">
+          <div>
+            <h1>도서 등록</h1>
+            <p>판매할 전공 서적을 상세히 기록하여 업로드하세요.</p>
+          </div>
+        </header>
+
+        <div class="form-container">
+          <form id="sell-form" class="sell-form">
+            <div class="form-grid">
+              <div class="form-left-col">
+                <div class="form-group">
+                  <label for="sell-title"><i class="fa-solid fa-heading"></i> 교재 제목</label>
+                  <input type="text" id="sell-title" placeholder="교재 제목을 정확하게 입력하세요 (예: C++ 프로그래밍 입문)" required>
+                </div>
+
+                <div class="form-group-row">
+                  <div class="form-group">
+                    <label for="sell-dept"><i class="fa-solid fa-building-columns"></i> 관련 전공학과</label>
+                    <select id="sell-dept" required>
+                      <option value="" disabled selected>학과 선택</option>
+                      <option value="경영학과">경영학과</option>
+                      <option value="컴퓨터학과">컴퓨터학과</option>
+                      <option value="신소재공학부">신소재공학부</option>
+                      <option value="기계공학부">기계공학부</option>
+                      <option value="전기전자공학부">전기전자공학부</option>
+                      <option value="화학과">화학과</option>
+                      <option value="생명과학부">생명과학부</option>
+                      <option value="국어국문학과">국어국문학과</option>
+                      <option value="철학과">철학과</option>
+                      <option value="사회학과">사회학과</option>
+                      <option value="미디어학부">미디어학부</option>
+                      <option value="자유전공학부">자유전공학부</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="sell-price"><i class="fa-solid fa-won-sign"></i> 판매 가격</label>
+                    <input type="number" id="sell-price" placeholder="원 단위로 입력" min="0" required>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label><i class="fa-solid fa-wand-magic-sparkles"></i> 교재 상태</label>
+                  <div class="condition-selector">
+                    <label class="condition-btn">
+                      <input type="radio" name="sell-condition" value="상" checked>
+                      <span>상 (깨끗함/필기없음)</span>
+                    </label>
+                    <label class="condition-btn">
+                      <input type="radio" name="sell-condition" value="중">
+                      <span>중 (약간의 필기/사용감)</span>
+                    </label>
+                    <label class="condition-btn">
+                      <input type="radio" name="sell-condition" value="하">
+                      <span>하 (밑줄 많음/겉표지 닳음)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label for="sell-desc" style="margin-bottom: 0;"><i class="fa-solid fa-align-left"></i> 도서 상세 설명</label>
+                    <button type="button" id="btn-ai-desc" class="btn btn-accent btn-sm" style="padding: 4px 10px; font-size: 0.8rem; height: auto;"><i class="fa-solid fa-robot"></i> AI 추천 설명 생성</button>
+                  </div>
+                  <textarea id="sell-desc" rows="4" placeholder="교재에 대한 상세한 설명(필기 흔적, 구매 시기 등)을 적어주세요. AI 자동 생성 버튼을 누르면 Gemini가 멋진 소개글을 추천해 줍니다!" style="width:100%; padding:12px; border-radius:var(--radius-sm); border:1px solid var(--color-border); background-color:var(--color-bg-main); font-size:0.9rem; resize:none;" required></textarea>
+                </div>
+              </div>
+
+              <!-- Book Photo Upload Column -->
+              <div class="form-right-col">
+                <div class="form-group">
+                  <label><i class="fa-regular fa-image"></i> 교재 사진</label>
+                  <div id="image-upload-box" class="image-upload-box">
+                    <input type="file" id="sell-image" accept="image/*" class="hidden">
+                    <div class="upload-placeholder">
+                      <i class="fa-solid fa-cloud-arrow-up"></i>
+                      <p>여기를 클릭하여 교재 사진 업로드</p>
+                      <span>(가로 세로 1:1 비율 권장)</span>
+                    </div>
+                    <img id="image-preview" class="image-preview hidden" src="" alt="Book Preview">
+                    <button type="button" id="btn-remove-image" class="btn-remove-image hidden"><i class="fa-solid fa-circle-xmark"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> 도서 게시글 등록</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2.3 CHATS VIEW (Chatting Room) -->
+      <section id="chats-view" class="view-panel">
+        <header class="view-header">
+          <div>
+            <h1>채팅 문의</h1>
+            <p>도서 판매자와 실시간으로 대화하고 직거래 일정을 확인하세요.</p>
+          </div>
+        </header>
+
+        <div class="chat-container">
+          <!-- Left Chat Rooms List -->
+          <div class="chat-sidebar">
+            <div class="chat-sidebar-header">
+              <h3>대화 목록</h3>
+            </div>
+            <div id="chat-rooms-list" class="chat-rooms-list">
+              <!-- Dynamically populated chat room lists -->
+              <div class="chat-empty-state">
+                <p>진행 중인 대화가 없습니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Active Chat Screen -->
+          <div class="chat-window">
+            <!-- No Chat Opened Default View -->
+            <div id="chat-window-placeholder" class="chat-window-placeholder">
+              <i class="fa-solid fa-comments"></i>
+              <p>대화방을 선택하거나 도서 피드에서 '문의하기'를 눌러주세요.</p>
+            </div>
+
+            <!-- Active Chat Interface -->
+            <div id="chat-window-active" class="chat-window-active hidden">
+              <!-- Chat Room Header -->
+              <div class="chat-header">
+                <div class="chat-book-summary">
+                  <img id="chat-header-book-img" src="" alt="Book">
+                  <div class="chat-header-info">
+                    <h4 id="chat-header-book-title">기계학습 입문</h4>
+                    <span id="chat-header-book-price">25,000원</span>
+                    <span id="chat-header-opponent-id" class="opponent-tag">상대방: 2021000000</span>
+                  </div>
+                </div>
+
+                <div class="chat-header-actions">
+                  <button id="btn-complete-trade" class="btn btn-accent btn-sm hidden"><i class="fa-solid fa-circle-check"></i> 거래 완료</button>
+                  <span id="chat-sold-badge" class="badge badge-disabled hidden">거래 완료됨</span>
+                </div>
+              </div>
+
+              <!-- Message Window -->
+              <div id="chat-messages-log" class="chat-messages-log">
+                <!-- Dynamically populated message list -->
+              </div>
+
+              <!-- Chat Input Box -->
+              <form id="chat-input-form" class="chat-input-form">
+                <input type="text" id="chat-message-input" placeholder="메시지를 입력하세요..." required autocomplete="off">
+                <button type="submit" class="btn btn-primary"><i class="fa-regular fa-paper-plane"></i></button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2.4 MY PAGE VIEW -->
+      <section id="mypage-view" class="view-panel">
+        <header class="view-header">
+          <div>
+            <h1>마이페이지</h1>
+            <p>내 도서 등록 내역과 거래 기록을 한눈에 관리하고 내 정보를 변경합니다.</p>
+          </div>
+        </header>
+
+        <div class="mypage-grid">
+          <!-- Left: User Profile Editing Card -->
+          <div class="mypage-left">
+            <div class="profile-card">
+              <div class="profile-avatar">
+                <i class="fa-solid fa-id-card"></i>
+              </div>
+              <h2 id="mypage-user-id">2022123456</h2>
+              <p id="mypage-user-dept" class="subtitle">컴퓨터학과 학부생</p>
+              
+              <div class="divider"></div>
+
+              <form id="profile-edit-form" class="profile-edit-form">
+                <h3>개인정보 수정</h3>
+                <div class="form-group">
+                  <label for="edit-department">학과 변경</label>
+                  <select id="edit-department" required>
+                    <option value="경영학과">경영학과</option>
+                    <option value="컴퓨터학과">컴퓨터학과</option>
+                    <option value="신소재공학부">신소재공학부</option>
+                    <option value="기계공학부">기계공학부</option>
+                    <option value="전기전자공학부">전기전자공학부</option>
+                    <option value="화학과">화학과</option>
+                    <option value="생명과학부">생명과학부</option>
+                    <option value="국어국문학과">국어국문학과</option>
+                    <option value="철학과">철학과</option>
+                    <option value="사회학과">사회학과</option>
+                    <option value="미디어학부">미디어학부</option>
+                    <option value="자유전공학부">자유전공학부</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="edit-password">새 비밀번호 (변경 시에만 입력)</label>
+                  <input type="password" id="edit-password" placeholder="새 비밀번호 입력">
+                </div>
+                <div class="form-group">
+                  <label for="edit-gemini-key"><i class="fa-solid fa-key"></i> Gemini API Key (AI 기능용)</label>
+                  <input type="password" id="edit-gemini-key" placeholder="AIzaSy... 입력">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-user-check"></i> 수정사항 저장</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Book lists by Trade States -->
+          <div class="mypage-right">
+            <div class="mypage-tabs">
+              <button class="mypage-tab-btn active" data-tab="tab-mylist"><i class="fa-solid fa-list-check"></i> 내가 올린 책</button>
+              <button class="mypage-tab-btn" data-tab="tab-sold"><i class="fa-solid fa-handshake"></i> 판매 내역</button>
+              <button class="mypage-tab-btn" data-tab="tab-purchased"><i class="fa-solid fa-cart-shopping"></i> 구매 내역</button>
+            </div>
+
+            <div class="mypage-tab-content">
+              <!-- My Listings Tab -->
+              <div id="tab-mylist" class="mypage-tab-panel active">
+                <div id="my-books-list" class="mypage-list-grid">
+                  <!-- Dynamic lists -->
+                </div>
+              </div>
+
+              <!-- Sales History Tab -->
+              <div id="tab-sold" class="mypage-tab-panel">
+                <div id="sold-books-list" class="mypage-list-grid">
+                  <!-- Dynamic lists -->
+                </div>
+              </div>
+
+              <!-- Purchase History Tab -->
+              <div id="tab-purchased" class="mypage-tab-panel">
+                <div id="purchased-books-list" class="mypage-list-grid">
+                  <!-- Dynamic lists -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
